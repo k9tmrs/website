@@ -29,7 +29,7 @@ python -m http.server 8000   # then visit http://localhost:8000
 - **HTML/JS/CSS are coupled through specific hooks** — preserve these names when editing:
   - Nav highlighting pairs `data-nav-target="X"` on `.nav-link` with a section `id="X"`; `initNavHighlight` bails when no such sections exist (so a server-set `.active`, e.g. on the privacy page, is left alone).
   - Scroll-in animations require the `.scroll-reveal` class (JS toggles `.visible` via `IntersectionObserver`).
-  - The contact form is **front-end only**: it validates and shows a fake success after a `setTimeout`; it does not POST anywhere. Wiring it to a real backend is unimplemented.
+  - The contact form validates client-side, then delivers via the `CONTACT_ENDPOINT` / `CONTACT_EMAIL` constants just above `initContactForm` in `script.js`. If `CONTACT_ENDPOINT` is set (a form service URL such as Formspree that accepts a JSON POST of `{name, email, message}`), it POSTs there and shows success only on a 2xx response, or an error naming `CONTACT_EMAIL` otherwise. While `CONTACT_ENDPOINT` is empty (the current state), it opens a pre-filled `mailto:` to `CONTACT_EMAIL` instead. There is no backend of our own.
 
 - **All images live in `images/`** — the hero photo (`tmrs-show.jpg`) plus hand-authored, on-brand SVG illustrations (`setup-flow.svg`, `features-diagram.svg`, `show-processor-dashboard.svg`). There is no `assets/` directory. `show-processor-dashboard.svg` is only referenced from the commented-out Show Processors section.
 
