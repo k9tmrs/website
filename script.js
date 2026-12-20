@@ -267,6 +267,12 @@
     document.addEventListener('click', handleClick);
   }
 
+  // Where contact form submissions go. Set CONTACT_ENDPOINT to a form
+  // service URL (e.g. https://formspree.io/f/xxxxxxx) that accepts a JSON
+  // POST; while it is empty, the form opens a pre-filled email instead.
+  const CONTACT_ENDPOINT = '';
+  const CONTACT_EMAIL = 'help@k9tmrs.com';
+
   function initContactForm() {
     const form = qs('#contact-form');
     if (!form) return;
@@ -347,19 +353,48 @@
         return;
       }
 
+      const payload = {
+        name: nameInput ? nameInput.value.trim() : '',
+        email: emailInput ? emailInput.value.trim() : '',
+        message: messageInput ? messageInput.value.trim() : ''
+      };
+
+      // No form service configured yet: hand the message to the visitor's
+      // email app so it still reaches us.
+      if (!CONTACT_ENDPOINT) {
+        const subject = 'K9 TMRS enquiry from ' + payload.name;
+        const body = payload.message + '\n\n' + payload.name + '\n' + payload.email;
+        window.location.href = 'mailto:' + CONTACT_EMAIL +
+          '?subject=' + encodeURIComponent(subject) +
+          '&body=' + encodeURIComponent(body);
+        setStatus('Your email app should open with your message ready to send. If it doesn\u2019t, email us at ' + CONTACT_EMAIL + '.', 'success');
+        return;
+      }
+
       if (submitBtn) {
         submitBtn.disabled = true;
       }
+      setStatus('Sending\u2026', '');
 
-      window.setTimeout(function () {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-        }
-        if (form) {
+      fetch(CONTACT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
           form.reset();
-        }
-        setStatus('Thank you for your message. We will get back to you shortly.', 'success');
-      }, 600);
+          setStatus('Thank you for your message. We will get back to you shortly.', 'success');
+        })
+        .catch(function (err) {
+          console.error('Contact form error:', err);
+          setStatus('Sorry, your message could not be sent. Please email us at ' + CONTACT_EMAIL + '.', 'error');
+        })
+        .finally(function () {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+          }
+        });
     });
   }
 
